@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India, Australia, New Zealand scores</title>
+<style>
+:root{--bg:#f2f4f8;--card:#fff;--ink:#101828;--mute:#566072;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1222;--card:#172036;--ink:#eef1f8;--mute:#a5b0c6;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}h1{font-size:1.4rem;margin:6px 0 12px}
+button{font:inherit;padding:10px 14px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;margin:0 6px 8px 0}
+article{background:var(--card);border-radius:10px;padding:14px;margin-top:10px;border-left:6px solid #1d4ed8}
+article.aus{border-left-color:#d4a200}p{margin:4px 0;color:var(--mute)}.s{font-size:1.2rem;color:var(--ink);font-weight:600}
+</style></head><body><main>
+<h1>India, Australia and New Zealand men’s scores</h1>
+<div id="f"><button data-f="">All</button><button data-f="t20">T20</button><button data-f="odi">ODI</button><button data-f="test">Test</button></div>
+<button id="r">Refresh scores</button><button id="k">Change API key</button>
+<p id="msg" role="status"></p><div id="list"></div>
+</main><script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let key='',busy=false,fmt='',mine=[];
+try{key=localStorage.getItem('cricKey')||''}catch(e){}
+async function load(){
+  if(!key){$('msg').textContent='Tap “Change API key” and paste your key.';return}
+  if(busy)return;busy=true;$('msg').textContent='Loading…';
+  try{
+    let all=[];
+    for(const offset of [0,25]){
+      const j=await(await fetch('https://api.cricapi.com/v1/currentMatches?'+new URLSearchParams({apikey:key,offset}))).json();
+      if(j.status!=='success')throw new Error(j.reason||'Check your key and daily limit.');
+      all=all.concat(j.data||[]);
+      if((j.data||[]).length<25)break;
+    }
+    mine=all.filter(m=>(m.teams||[]).some(t=>['India','Australia','New Zealand'].includes(t)));
+    draw();
+    $('msg').textContent=mine.length?'Updated '+new Date().toLocaleTimeString():'No India, Australia or New Zealand men’s match in the current list.';
+  }catch(e){$('msg').textContent=e.message}
+  busy=false;
+}
+function draw(){
+  const shown=mine.filter(m=>!fmt||m.matchType===fmt);
+  $('list').innerHTML=shown.map(m=>`<article class="${m.teams.includes('India')?'':'aus'}"><b>${esc(m.name)}</b>
+      ${(m.score||[]).map(s=>`<p class="s">${esc(s.inning)}: ${esc(s.r)}/${esc(s.w)} (${esc(s.o)} ov)</p>`).join('')}
+      <p>${esc(m.status)}</p></article>`).join('')||(mine.length?'<p>No match in this format now.</p>':'');
+}
+$('f').onclick=e=>{if(e.target.dataset.f===undefined)return;fmt=e.target.dataset.f;draw()};
+$('r').onclick=load;
+$('k').onclick=()=>{const v=prompt('Paste your CricketData.org API key',key);if(!v)return;key=v.trim();try{localStorage.setItem('cricKey',key)}catch(e){}load()};
+setInterval(()=>{if(!document.hidden)load()},300000);
+load();
+</script></body></html>
