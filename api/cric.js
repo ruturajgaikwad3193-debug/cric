@@ -1,4 +1,4 @@
-default async function handler(req, res) {
+exportdefault async function handler(req, res) {
   const key = process.env.CRICKET_API_KEY;
   if (!key) {
     return res.status(500).json({ error: "CRICKET_API_KEY add pannala" });
