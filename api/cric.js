@@ -1,31 +1,22 @@
-const PATHS = {
-  current: 'currentMatches',
-  matches: 'matches',
-  series: 'series',
-  info: 'series_info',
-  card: 'match_scorecard',
-};
-
-module.exports = async (req, res) => {
-  const { type, id, search } = req.query;
+j.reasonexport default async function handler(req, res) {
   const key = process.env.CRICKET_API_KEY;
-  if (!key) return res.status(500).json({ error: 'CRICKET_API_KEY set pannala' });
-  if (!PATHS[type]) return res.status(400).json({ error: 'Thappana request' });
-
-  const q = new URLSearchParams({ apikey: key, offset: '0' });
-  if (id) q.set('id', id);
-  if (search) q.set('search', search);
+  if (!key) {
+    return res.status(500).json({ error: "CRICKET_API_KEY add pannala" });
+  }
 
   try {
-    const r = await fetch(`https://api.cricapi.com/v1/${PATHS[type]}?${q}`);
-    const j = await r.json();
-    if (j.status !== 'success') {
-      return res.status(502).json({ error: j.reason || 'API error (daily limit aagirukkalaam)' });
+    const url = `https://api.cricapi.com/v1/currentMatches?apikey=${key}&offset=0`;
+    const r = await fetch(url);
+    const json = await r.json();
+
+    if (json.status !== "success") {
+      return res.status(502).json({ error: json.reason || "API error" });
     }
-    // 100 hits/day: Vercel 15 nimisham cache pannum
-    res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=300');
-    res.status(200).json({ data: j.data });
+
+    // 15 nimisham cache: daily limit save aagum
+    res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=60");
+    return res.status(200).json({ matches: json.data || [] });
   } catch (e) {
-    res.status(502).json({ error: 'Cricket data kidaikkala' });
+    return res.status(500).json({ error: "Data edukka mudiyala" });
   }
-};
+}
